@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { box-sizing: border-box; }
+  html { font-family: 'Inter', system-ui, sans-serif; }
+  body { margin: 0; background: #f8fafc; }
+}
+
+/* Streaming cursor blink */
+@keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+.cursor-blink { animation: blink 1s step-end infinite; }
+
+/* Prose overrides for chat */
+.prose p { margin: 0.4em 0; }
+.prose pre { background: #1e293b; border-radius: 8px; padding: 12px; overflow-x: auto; }
+.prose code { font-size: 0.85em; }

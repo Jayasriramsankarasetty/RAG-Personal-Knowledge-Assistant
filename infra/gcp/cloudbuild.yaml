@@ -1,0 +1,71 @@
+steps:
+  # Build backend image
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - build
+      - -t
+      - gcr.io/$PROJECT_ID/rag-backend:$COMMIT_SHA
+      - -t
+      - gcr.io/$PROJECT_ID/rag-backend:latest
+      - -f
+      - infra/docker/Dockerfile.backend
+      - ./backend
+
+  # Build frontend image
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - build
+      - -t
+      - gcr.io/$PROJECT_ID/rag-frontend:$COMMIT_SHA
+      - -t
+      - gcr.io/$PROJECT_ID/rag-frontend:latest
+      - -f
+      - infra/docker/Dockerfile.frontend
+      - ./frontend
+
+  # Push images
+  - name: 'gcr.io/cloud-builders/docker'
+    args: [push, 'gcr.io/$PROJECT_ID/rag-backend:$COMMIT_SHA']
+  - name: 'gcr.io/cloud-builders/docker'
+    args: [push, 'gcr.io/$PROJECT_ID/rag-frontend:$COMMIT_SHA']
+
+  # Deploy backend to Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - rag-backend
+      - --image=gcr.io/$PROJECT_ID/rag-backend:$COMMIT_SHA
+      - --region=$_REGION
+      - --platform=managed
+      - --allow-unauthenticated
+      - --memory=2Gi
+      - --cpu=2
+      - --timeout=300
+      - --concurrency=80
+      - --min-instances=1
+      - --max-instances=10
+
+  # Deploy frontend to Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - rag-frontend
+      - --image=gcr.io/$PROJECT_ID/rag-frontend:$COMMIT_SHA
+      - --region=$_REGION
+      - --platform=managed
+      - --allow-unauthenticated
+      - --memory=512Mi
+
+substitutions:
+  _REGION: us-central1
+
+images:
+  - gcr.io/$PROJECT_ID/rag-backend:$COMMIT_SHA
+  - gcr.io/$PROJECT_ID/rag-frontend:$COMMIT_SHA
+
+options:
+  logging: CLOUD_LOGGING_ONLY
