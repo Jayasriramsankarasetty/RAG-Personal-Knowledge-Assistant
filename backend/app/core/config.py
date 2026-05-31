@@ -26,8 +26,13 @@ class Settings(BaseSettings):
     # LLM
     openai_api_key: str = ""
     gemini_api_key: str = ""
-    llm_provider: Literal["openai", "gemini"] = "openai"
+    groq_api_key: str = ""
+    # support a local provider for self-hosted LLMs (e.g., Ollama) and a
+    # lightweight in-process `pllama` provider when installed
+    llm_provider: Literal["openai", "gemini", "groq", "local", "pllama", "ollama", "gpt4all", "mock"] = "openai"
     llm_model: str = "gpt-4o-mini"
+    # Base URL for a local LLM HTTP API (e.g. http://host.docker.internal:11434)
+    local_llm_base_url: str = "http://host.docker.internal:11434"
 
     # Embeddings
     embedding_provider: Literal["openai", "sentence_transformers"] = "openai"
