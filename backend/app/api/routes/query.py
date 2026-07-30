@@ -66,5 +66,17 @@ async def query(
     )
 
 
+@router.post("/demo", response_model=QueryResponse, tags=["Demo"])
+async def query_demo(req: QueryRequest):
+    """Unauthenticated demo endpoint that uses the configured LLM provider.
+    Useful for local demos when authentication or DB is not available.
+    """
+    t0 = int(time.time() * 1000)
+    # call LLMService directly without retrieval/auth
+    answer = await llm.answer(req.query, [])
+    return QueryResponse(query=req.query, answer=answer, sources=[], model_used=llm.model,
+                         processing_time_ms=int(time.time() * 1000) - t0)
+
+
 def _sse(data: dict) -> str:
     return f"data: {json.dumps(data)}\n\n"

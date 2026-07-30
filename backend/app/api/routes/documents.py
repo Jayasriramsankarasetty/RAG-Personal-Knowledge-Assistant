@@ -1,5 +1,4 @@
 import os
-import tempfile
 from pathlib import Path
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy import func, select
@@ -14,6 +13,10 @@ from app.services.ingestion.tasks import ingest_document
 router = APIRouter(prefix="/documents", tags=["Documents"])
 ALLOWED = {".pdf", ".txt", ".docx", ".md"}
 MAX_BYTES = settings.max_file_size_mb * 1024 * 1024
+
+# Use shared uploads directory instead of /tmp to ensure worker can access files
+UPLOADS_DIR = Path("./data/uploads")
+UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 
 
 @router.post("/upload", response_model=DocumentUploadResponse, status_code=202)
@@ -31,9 +34,10 @@ async def upload(
     if len(content) > MAX_BYTES:
         raise HTTPException(413, f"File exceeds {settings.max_file_size_mb}MB limit")
 
-    tmp_dir = Path(tempfile.gettempdir()) / "rag_uploads"
-    tmp_dir.mkdir(exist_ok=True)
-    tmp_path = tmp_dir / f"u{current_user.id}_{file.filename}"
+    # Save file to shared uploads directory
+    user_uploads_dir = UPLOADS_DIR / str(current_user.id)
+    user_uploads_dir.mkdir(parents=True, exist_ok=True)
+    tmp_path = user_uploads_dir / f"{Path(file.filename or 'file').stem}_{os.urandom(8).hex()}{Path(file.filename or '').suffix}"
     tmp_path.write_bytes(content)
 
     doc = Document(

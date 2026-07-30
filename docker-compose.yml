@@ -1,4 +1,3 @@
-version: "3.9"
 
 services:
   postgres:
@@ -75,17 +74,7 @@ services:
         condition: service_healthy
     command: celery -A app.services.ingestion.tasks worker --loglevel=info -Q ingestion,celery
 
-  flower:
-    build:
-      context: ./backend
-      dockerfile: ../infra/docker/Dockerfile.backend
-    environment:
-      CELERY_BROKER_URL: redis://redis:6379/0
-    ports:
-      - "5555:5555"
-    depends_on:
-      - redis
-    command: celery -A app.services.ingestion.tasks flower --port=5555
+
 
   frontend:
     build:
@@ -93,8 +82,6 @@ services:
       dockerfile: infra/docker/Dockerfile.frontend
     ports:
       - "3000:80"
-    depends_on:
-      - backend
 
 volumes:
   postgres_data:

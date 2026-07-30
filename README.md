@@ -1,289 +1,129 @@
-# Personalised RAG Chatbot with FAISS
+# RAG Knowledge Assistant
 
-A high-performance Retrieval-Augmented Generation (RAG) Chatbot using FAISS vector search and embeddings. Ask questions about your documents and get contextually relevant answers.
+A full-stack Retrieval-Augmented Generation (RAG) application for uploading documents, processing them into searchable chunks, and asking questions over your own content.
 
-## Features
+## What this project does
 
-✨ **Complete RAG Pipeline:**
-1. **PDF Loader** - Extract text from PDFs and text files
-2. **Text Splitter** - Intelligent chunking (500-1000 char chunks)
-3. **Embeddings** - Generate semantic embeddings using SentenceTransformers
-4. **FAISS Index** - Fast similarity search with FAISS
-5. **Query & Retrieve** - Find relevant chunks with similarity scores
+This project combines:
+- a React frontend for document upload and chat
+- a FastAPI backend for authentication, document APIs, and query handling
+- PostgreSQL and Redis for metadata and background jobs
+- Celery workers for document ingestion and embedding
+- FAISS-based vector retrieval with optional LLM-generated answers
 
-🚀 **Performance:**
-- Fast L2 distance-based similarity search via FAISS
-- Semantic understanding using pre-trained embeddings
-- Efficient batch embedding generation
-- Relevance scoring with percentages
+## Project structure
 
-## Project Structure
-
-```
-PersonalisedRAGChatBot/
-├── app.py                    # Main RAG chatbot application
-├── data/                     # Document directory (add your files here)
-│   └── sample.txt            # Example document
-├── utils/
-│   ├── __init__.py          # Package marker
-│   ├── loader.py            # Document loading (step 1)
-│   ├── splitter.py          # Text chunking (step 2)
-│   └── vectorstore.py       # FAISS + embeddings (steps 3-4)
-├── .env                     # Environment configuration
-├── requirements.txt         # Python dependencies
-└── README.md                # This file
-```
-
-## Complete RAG Pipeline
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    RAG PIPELINE FLOW                          │
-└─────────────────────────────────────────────────────────────┘
-
-📄 [Step 1: Load PDF]
-   └─> Extract text from PDFs/TXT files
-       ↓
-✂️  [Step 2: Split Text]
-   └─> Create chunks (500-1000 characters)
-       ↓
-🤖 [Step 3: Generate Embeddings]
-   └─> SentenceTransformer: all-MiniLM-L6-v2
-       ↓
-🔍 [Step 4: Store in FAISS]
-   └─> IndexFlatL2 (L2 distance metric)
-       ↓
-💬 [Query Time]
-   └─> Search FAISS index
-       ├─> Get top-K similar chunks
-       └─> Return with relevance scores
+```text
+rag-knowledge-assistant/
+├── app.py                      # Simple standalone RAG example
+├── backend/                   # Main FastAPI application
+│   ├── app/
+│   │   ├── api/routes/        # Auth, documents, query, health endpoints
+│   │   ├── core/              # Config, security, dependencies, middleware
+│   │   ├── models/            # SQLAlchemy models
+│   │   ├── schemas/           # Pydantic schemas
+│   │   ├── services/          # Ingestion, retrieval, LLM, storage
+│   │   └── main.py            # FastAPI app entry point
+│   ├── tests/                 # Backend tests
+│   └── requirements.txt       # Backend dependencies
+├── frontend/                  # React + Vite UI
+│   ├── src/                   # Pages, services, store, styles
+│   └── package.json           # Frontend dependencies
+├── infra/                     # Dockerfiles and deployment assets
+├── data/                      # Sample data and uploaded content
+├── docker-compose.yml         # Local infrastructure setup
+├── requirements.txt           # Root Python dependencies
+└── README.md                  # This file
 ```
 
-## Installation
+## Prerequisites
 
-### Prerequisites
-- Python 3.8+
-- pip (Python package manager)
+- Python 3.10+
+- Node.js 18+
+- Docker Desktop (recommended for PostgreSQL/Redis)
+- A Groq/OpenAI API key for LLM responses
 
-### Setup
+## Environment setup
 
-1. **Navigate to project**:
-   ```bash
-   cd d:\PersonalisedRAGChatBot
-   ```
+Create a .env file in the project root using the example in [.env.example](.env.example).
 
-2. **Create & activate virtual environment**:
-   ```bash
-   python -m venv .venv
-   .venv\Scripts\activate
-   ```
-
-3. **Install dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
-   
-   **Note**: First run downloads embedding model (~60MB)
-
-## Configuration
-
-Edit `.env` file:
+Example:
 
 ```env
-# Data directory
-DATA_DIR=data
-
-# API Keys (optional, for future LLM integration)
-# OPENAI_API_KEY=your_key_here
-# HUGGING_FACE_API_KEY=your_key_here
-
-# Vector store settings
-CHUNK_SIZE=800         # Characters per chunk (500-1000 recommended)
-OVERLAP=200            # Character overlap between chunks
-
-# Search settings
-NUM_RESULTS=5          # Top-K chunks to retrieve per query
-
-# Debug mode
-DEBUG=False
+APP_ENV=development
+SECRET_KEY=change-this
+DATABASE_URL=postgresql+asyncpg://raguser:ragpassword@localhost:5432/ragdb
+DATABASE_URL_SYNC=postgresql://raguser:ragpassword@localhost:5432/ragdb
+REDIS_URL=redis://localhost:6379/0
+CELERY_BROKER_URL=redis://localhost:6379/0
+CELERY_RESULT_BACKEND=redis://localhost:6379/1
+LLM_PROVIDER=groq
+GROQ_API_KEY=your-key-here
+FAISS_INDEX_PATH=./data/faiss_index
 ```
 
-## Usage
+## Running the full app
 
-### Quick Start
+### 1) Start infrastructure
 
-1. **Add documents** to `data/` folder:
-   ```
-   data/
-   ├── document1.pdf
-   ├── document2.txt
-   └── sample.txt
-   ```
-
-2. **Run chatbot**:
-   ```bash
-   python app.py
-   ```
-
-3. **Interactive chat**:
-   ```
-   📊 Indexed 45 document chunks
-   
-   💬 Commands:
-     - Type your question
-     - Type 'stats' for statistics
-     - Type 'quit' or 'exit' to exit
-   
-   You: What is machine learning?
-   
-   🤖 Bot:
-   📋 Retrieved 5 relevant chunks:
-   ────────────────────────────────
-   [1] Relevance: 89.3%
-   ```
-
-### Programmatic Usage
-
-```python
-from app import RAGChatBot
-
-# Initialize
-chatbot = RAGChatBot(data_dir="data")
-
-# Load and index (builds FAISS index)
-chatbot.load_and_index_documents()
-
-# Query
-response, results = chatbot.query("Your question here", num_results=5)
-print(response)
-
-# Stats
-print(f"Chunks indexed: {len(chatbot.vector_store)}")
+```powershell
+docker compose up postgres redis -d
 ```
 
-## Module Details
+### 2) Install backend dependencies
 
-### 1️⃣ loader.py (Document Extraction)
-
-Loads all PDFs and TXT files from a directory:
-
-```python
-from utils.loader import load_documents
-
-documents = load_documents("data/")
-# Returns: List of text strings (one per page/file)
+```powershell
+cd backend
+pip install -r requirements.txt
 ```
 
-**Supported formats:**
-- `.pdf` - PDF files (PyPDF2)
-- `.txt` - Text files (UTF-8)
+### 3) Start the Celery worker
 
-### 2️⃣ splitter.py (Text Chunking)
-
-Split documents into 500-1000 character chunks with overlap:
-
-```python
-from utils.splitter import split_documents
-
-chunks = split_documents(documents, chunk_size=800, overlap=200)
-# Returns: List of text chunks (~800 chars each)
+```powershell
+cd backend
+celery -A app.services.ingestion.tasks worker -Q ingestion --pool=solo --loglevel=info
 ```
 
-### 3️⃣ vectorstore.py (FAISS + Embeddings)
+### 4) Start the FastAPI backend
 
-Creates FAISS index with semantic embeddings:
-
-```python
-from utils.vectorstore import create_vector_store, retrieve_context
-
-store = create_vector_store(chunks)
-# Uses: SentenceTransformer (all-MiniLM-L6-v2)
-
-results = store.search("query", k=5)
-# Returns: [(text, similarity_score), ...]
+```powershell
+cd backend
+uvicorn app.main:app --port 8888
 ```
 
-**Technical Details:**
-- **Embedding Model**: SentenceTransformer `all-MiniLM-L6-v2`
-- **Dimension**: 384-dimensional vectors
-- **Index Type**: FAISS IndexFlatL2 (L2 euclidean distance)
-- **Similarity**: Converted from L2 distance (0-1 scale)
+### 5) Start the frontend
 
-### 4️⃣ app.py (Main Application)
-
-Complete RAG chatbot orchestrating the pipeline:
-
-```
-Load Documents → Split Text → Generate Embeddings 
-   ↓              ↓              ↓
-loader.py    splitter.py    vectorstore.py
-                            ↓
-                        FAISS Index
-                            ↓
-                    Query & Retrieve Context
+```powershell
+cd frontend
+npm install
+npm run dev
 ```
 
-## Adding Documents
+Then open:
+- frontend: http://localhost:5173
+- backend API: http://localhost:8888
 
-Place files in `data/` folder:
+## Running with Docker Compose
 
-```bash
-data/
-├── manual.pdf              # Your PDF manual
-├── guide.txt               # Guidelines
-└── sample.txt              # Example provided
+You can also run the full stack from the repo root:
+
+```powershell
+docker compose up --build
 ```
 
-Supported formats:
-- `.pdf` - PDF files (text-based, not scanned)
-- `.txt` - Text files (UTF-8 encoded)
+This starts:
+- PostgreSQL
+- Redis
+- backend API
+- Celery worker
+- frontend container
 
-**Reload chatbot** to index new documents.
+## Notes
 
-## Troubleshooting
-
-| Issue | Solution |
-|-------|----------|
-| No documents found | Add PDF/TXT files to `data/` folder |
-| Embedding model download error | Check internet connection |
-| PDF extraction errors | Ensure PDFs are text-based (not scanned images) |
-| FAISS import error | Run `pip install faiss-cpu` |
-
-## Performance Tips
-
-- **Chunk Size**: 800-1000 for context preservation, 500 for granularity
-- **Overlap**: 200-300 improves continuity
-- **K Results**: Balance between relevance and speed
-- **First Run**: Embedding model downloads (~60MB) on first use
-
-## Future Enhancements
-
-- [ ] OpenAI GPT integration for response generation
-- [ ] LangChain integration for agent workflows
-- [ ] Streaming responses
-- [ ] Multi-language support
-- [ ] Web UI (Flask/Streamlit)
-- [ ] Persistent FAISS indexes (save/load)
-- [ ] Conversational memory
-
-## Dependencies
-
-```
-faiss-cpu           # Fast similarity search
-sentence-transformers  # Embedding generation
-PyPDF2              # PDF text extraction
-python-dotenv       # Configuration management
-langchain           # LLM framework integration
-```
-
-See [requirements.txt](requirements.txt) for full list.
+- The standalone [app.py](app.py) is a simple example of the core RAG flow and is not the main application entry point.
+- The main application is the backend/frontend stack under [backend](backend) and [frontend](frontend).
+- Documents are stored under [data](data) and the FAISS index path is configured in the environment.
 
 ## License
 
 MIT License
-
-## Support
-
-- Check README for common questions
-- Test with `sample.txt` first
-- Use 'stats' command for debugging

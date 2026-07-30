@@ -1,11 +1,13 @@
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    _env_file = Path(__file__).resolve().parents[3] / ".env"
     model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", case_sensitive=False, extra="ignore"
+        env_file=_env_file, env_file_encoding="utf-8", case_sensitive=False, extra="ignore"
     )
 
     # App
@@ -29,7 +31,7 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     # support a local provider for self-hosted LLMs (e.g., Ollama) and a
     # lightweight in-process `pllama` provider when installed
-    llm_provider: Literal["openai", "gemini", "groq", "local", "pllama", "ollama", "gpt4all", "mock"] = "openai"
+    llm_provider: Literal["openai", "gemini", "groq", "local", "pllama", "ollama", "gpt4all", "mock"] = "groq"
     llm_model: str = "gpt-4o-mini"
     # Base URL for a local LLM HTTP API (e.g. http://host.docker.internal:11434)
     local_llm_base_url: str = "http://host.docker.internal:11434"
